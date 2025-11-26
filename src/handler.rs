@@ -22,7 +22,7 @@ impl ServerHandler for MyServerHandler {
         _runtime: Arc<dyn McpServer>,
     ) -> std::result::Result<ListToolsResult, RpcError> {
         Ok(ListToolsResult {
-            tools: GreetingTools::tools(),
+            tools: AllTools::tools(),
             next_cursor: None,
             meta: None,
         })
@@ -34,12 +34,11 @@ impl ServerHandler for MyServerHandler {
         request: CallToolRequest,
         _runtime: Arc<dyn McpServer>,
     ) -> std::result::Result<CallToolResult, CallToolError> {
-        let tool_params: GreetingTools =
-            GreetingTools::try_from(request.params).map_err(CallToolError::new)?;
+        let tool_params: AllTools =
+            AllTools::try_from(request.params).map_err(CallToolError::new)?;
 
         match tool_params {
-            GreetingTools::SayHelloTool(say_hello_tool) => say_hello_tool.call_tool(),
-            GreetingTools::SayGoodbyeTool(say_goodbye_tool) => say_goodbye_tool.call_tool(),
+            AllTools::AnomalyTool(anomaly_tool) => anomaly_tool.call_tool(),
         }
     }
 }

@@ -1,5 +1,6 @@
 mod anomaly_detection_tool;
 mod handler;
+mod models;
 mod tools;
 
 use std::sync::Arc;

@@ -1,7 +1,8 @@
-use rust_mcp_sdk::macros::{JsonSchema, mcp_tool};
 use rust_mcp_sdk::schema::{CallToolResult, TextContent, schema_utils::CallToolError};
-use serde_json::json;
-use std::sync::Arc;
+use rust_mcp_sdk::{
+    macros::{JsonSchema, mcp_tool},
+    tool_box,
+};
 use tokio::task;
 
 #[mcp_tool(
@@ -12,7 +13,7 @@ use tokio::task;
 pub struct AnomalyTool {
     pub dataset_path: String,
     pub target_column: String,
-    pub window_size: usize,
+    pub window_size: u64,
 }
 
 impl AnomalyTool {
@@ -20,13 +21,17 @@ impl AnomalyTool {
         // Move values to owned types for moving into closure
         let path = self.dataset_path.clone();
         let col = self.target_column.clone();
-        let roll_k = self.window_size;
+        let roll_k = self.window_size as usize;
 
         // Run blocking work on tokio blocking threadpool so the async runtime isn't blocked
         let res = task::block_in_place(|| {
             // If the DBSCAN function is in your project: crate::models::dbscan_model::run_dbscan_point_features
-            crate::models::dbscan_model::run_dbscan_point_features(&path, &col, roll_k)
-                .map_err(|e| CallToolError::new(format!("dbscan error: {}", e)))
+            crate::models::dbscan_model::run_dbscan_point_features(&path, &col, roll_k).map_err(
+                |e| {
+                    let msg = format!("dbscan error: {}", e);
+                    CallToolError::new(std::io::Error::new(std::io::ErrorKind::Other, msg))
+                },
+            )
         });
 
         // Map result to CallToolResult (JSON array string)
@@ -52,13 +57,4 @@ pub struct SayHelloTool {
     name: String, // Name of the person with a "Hello"
 }
 
-impl SayHelloTool {
-    pub fn call_tool(&self) -> Result<CallToolResult, CallToolError> {
-        let hello_message = format!("Hello, {}!", self.name);
-        Ok(CallToolResult::text_content(vec![TextContent::from(
-            hello_message,
-        )]))
-    }
-}
-
-tool_box!(AllTools, [SayHelloTool, AnomalyTool]);
+tool_box!(AllTools, [AnomalyTool]);
